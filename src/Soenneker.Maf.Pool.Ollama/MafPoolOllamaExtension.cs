@@ -40,18 +40,24 @@ public static class MafPoolOllamaExtension
             RequestsPerMinute = rpm,
             RequestsPerDay = rpd,
             TokensPerDay = tokensPerDay,
-            AgentFactory = (opts, _) =>
-            {
-                Uri uri = string.IsNullOrEmpty(opts.Endpoint)
-                    ? new Uri("http://localhost:11434", UriKind.Absolute)
-                    : new Uri(opts.Endpoint!, UriKind.Absolute);
-                var chatClient = new OllamaChatClient(uri, opts.ModelId!);
-                AIAgent agent = chatClient.AsAIAgent(instructions: instructions ?? "You are a helpful assistant running locally via Ollama.");
-                return new ValueTask<AIAgent>(agent);
-            }
+            AgentFactory = instructions is null ? static (opts, _) => CreateAgent(opts, "You are a helpful assistant running locally via Ollama.") : WithInstructions(instructions)
         };
 
         return pool.Add(poolId, key, options, cancellationToken);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static Func<MafOptions, CancellationToken, ValueTask<AIAgent>> WithInstructions(string instructions) =>
+        (options, _) => CreateAgent(options, instructions);
+
+    private static ValueTask<AIAgent> CreateAgent(MafOptions opts, string instructions)
+    {
+        Uri uri = string.IsNullOrEmpty(opts.Endpoint)
+            ? new Uri("http://localhost:11434", UriKind.Absolute)
+            : new Uri(opts.Endpoint!, UriKind.Absolute);
+        var chatClient = new OllamaChatClient(uri, opts.ModelId!);
+        AIAgent agent = chatClient.AsAIAgent(instructions: instructions);
+        return new ValueTask<AIAgent>(agent);
     }
 
     /// <summary>
