@@ -13,6 +13,7 @@ namespace Soenneker.Maf.Pool.Ollama;
 /// </summary>
 public static class MafPoolOllamaExtension
 {
+    private static readonly Uri _defaultUri = new("http://localhost:11434", UriKind.Absolute);
     /// <summary>
     /// Registers an Ollama model in the agent pool with optional rate/token limits.
     /// </summary>
@@ -52,9 +53,9 @@ public static class MafPoolOllamaExtension
 
     private static ValueTask<AIAgent> CreateAgent(MafOptions opts, string instructions)
     {
-        Uri uri = string.IsNullOrEmpty(opts.Endpoint)
-            ? new Uri("http://localhost:11434", UriKind.Absolute)
-            : new Uri(opts.Endpoint!, UriKind.Absolute);
+        Uri uri = string.IsNullOrEmpty(opts.Endpoint) || opts.Endpoint == "http://localhost:11434"
+            ? _defaultUri
+            : new Uri(opts.Endpoint, UriKind.Absolute);
         var chatClient = new OllamaChatClient(uri, opts.ModelId!);
         AIAgent agent = chatClient.AsAIAgent(instructions: instructions);
         return new ValueTask<AIAgent>(agent);
